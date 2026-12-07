@@ -1,8 +1,8 @@
 {
   "name": "duovolt",
   "private": true,
-  "version": "0.2.0",
-  "description": "DUOVOLT — TWO MINDS. ONE DRIVE. INFINITE PROGRESS. Private multi-user fitness platform.",
+  "version": "2.0.0",
+  "description": "DUOVOLT \u2014 TWO MINDS. ONE DRIVE. INFINITE PROGRESS. Private multi-user fitness platform.",
   "type": "module",
   "scripts": {
     "dev": "vite",

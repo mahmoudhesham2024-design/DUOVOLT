@@ -16,42 +16,131 @@
   }
 }
 
-/* Distinct subtle surface textures per theme */
-html[data-theme='telemetry'] body {
-  background-image: radial-gradient(rgb(var(--color-border) / 0.45) 1px, transparent 1px);
-  background-size: 20px 20px;
+/* ==========================================================================
+   GPU-Accelerated Micro-Animations (Respects prefers-reduced-motion)
+   ========================================================================== */
+@keyframes dvFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
+@keyframes dvAmbientFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.03);
+  }
+}
+
+@keyframes dvCelebratePop {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  60% {
+    transform: scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.dv-animate-in {
+  animation: dvFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dv-stagger-1 { animation-delay: 40ms; }
+.dv-stagger-2 { animation-delay: 90ms; }
+.dv-stagger-3 { animation-delay: 140ms; }
+.dv-stagger-4 { animation-delay: 190ms; }
+
+.dv-ambient-orb {
+  animation: dvAmbientFloat 9s ease-in-out infinite;
+}
+
+.dv-celebrate {
+  animation: dvCelebratePop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-animate-in,
+  .dv-ambient-orb,
+  .dv-celebrate {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Deepened 3-Theme Surface Character & Card Depth (CR-003)
+   ========================================================================== */
+.duovolt-card {
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.duovolt-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--color-accent) / 0.55);
+}
+
+/* Telemetry: Dark Futuristic HUD with subtle dot-grid + luminous top edge */
+html[data-theme='telemetry'] body {
+  background-image:
+    radial-gradient(circle at 15% 0%, rgb(var(--color-accent) / 0.08), transparent 42%),
+    radial-gradient(rgb(var(--color-border) / 0.48) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+html[data-theme='telemetry'] .duovolt-card {
+  border-width: 1px;
+  box-shadow:
+    inset 0 1px 0 0 rgb(var(--color-accent) / 0.26),
+    var(--shadow-card);
+}
+
+/* Atelier: Tactile Editorial Linen/Paper Texture + Gallery Double-Hairline Framing */
 html[data-theme='atelier'] body {
   background-image:
+    radial-gradient(circle at 85% 0%, rgb(var(--color-accent) / 0.06), transparent 45%),
     repeating-linear-gradient(
       0deg,
-      rgb(var(--color-ink) / 0.018) 0px,
-      rgb(var(--color-ink) / 0.018) 1px,
+      rgb(var(--color-ink) / 0.02) 0px,
+      rgb(var(--color-ink) / 0.02) 1px,
       transparent 1px,
-      transparent 6px
+      transparent 7px
     ),
     repeating-linear-gradient(
       90deg,
-      rgb(var(--color-ink) / 0.015) 0px,
-      rgb(var(--color-ink) / 0.015) 1px,
+      rgb(var(--color-ink) / 0.016) 0px,
+      rgb(var(--color-ink) / 0.016) 1px,
       transparent 1px,
-      transparent 6px
+      transparent 7px
     );
 }
 
 html[data-theme='atelier'] .duovolt-card {
   border-style: solid;
   border-width: 1px;
-  outline: 1px solid rgb(var(--color-accent) / 0.14);
-  outline-offset: -5px;
+  outline: 1px solid rgb(var(--color-accent) / 0.16);
+  outline-offset: -6px;
 }
 
-html[data-theme='telemetry'] .duovolt-card {
-  border-width: 1px;
-  box-shadow:
-    inset 0 1px 0 0 rgb(var(--color-accent) / 0.18),
-    var(--shadow-card);
+/* Neutral: Crisp Studio Glass Elevation */
+html[data-theme='neutral'] body {
+  background-image: radial-gradient(
+    circle at 50% -10%,
+    rgb(var(--color-accent) / 0.07),
+    transparent 50%
+  );
 }
 
 .tabular-nums {

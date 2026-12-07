@@ -428,7 +428,7 @@ export const LiveWorkoutPage: React.FC = () => {
         )
       ) : summary ? (
         /* Post-Workout Summary Card */
-        <Card elevated className="mx-auto max-w-2xl space-y-5 border-success/40">
+        <Card elevated className="mx-auto max-w-2xl space-y-5 border-success/40 dv-celebrate">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-8 w-8 text-success" />
             <div>

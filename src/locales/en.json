@@ -201,7 +201,8 @@
     "kgUnit": "kg",
     "todayWorkoutTitle": "Today's Scheduled Workout",
     "todayRestTitle": "Scheduled Rest Day",
-    "todayRestDesc": "Honor your recovery today — your rest-aware streak stays protected."
+    "todayRestDesc": "Honor your recovery today — your rest-aware streak stays protected.",
+    "welcomeBackPrefix": "Welcome back"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -323,7 +324,11 @@
       "maintain": "Maintenance",
       "bulk": "Bulking"
     },
-    "gramUnit": "g"
+    "gramUnit": "g",
+    "estimateWithAi": "Estimate with AI",
+    "estimatingAi": "Estimating...",
+    "aiEstimateReviewNotice": "AI Estimate — please review & edit the values before adding.",
+    "aiEstimateMissingInput": "Enter a food name and positive quantity before requesting an AI estimate."
   },
   "aiCoach": {
     "subtitle": "Bilingual personal coaching powered by Gemini via secure server-side Edge Functions.",
@@ -466,5 +471,21 @@
     "errTooLarge": "Backup file exceeds the 10 MB size limit.",
     "errInvalidJson": "Selected file is not valid JSON.",
     "errUnsupportedSchema": "Unsupported or invalid DUOVOLT backup schema version."
+  },
+  "landing": {
+    "heroTitle": "Train with Precision. Keep Everything Private.",
+    "heroSubtitle": "Track every set, strength progression, body measurement, nutrition macro, and private progress photo in one focused platform with bilingual Gemini AI coaching.",
+    "createAccountCta": "Create Private Account",
+    "heroBadgeNote": "Includes optional 5-day starter split (32 exercises · 70 sets)",
+    "themeShowcaseTitle": "Preview Visual Identities Live",
+    "themeShowcaseHint": "Tap any theme to transform the interface instantly",
+    "featLiveTitle": "Zero-Loss Live Workouts",
+    "featLiveDesc": "Autosaves every set locally and syncs to your private cloud with a wall-clock rest timer.",
+    "featPrivacyTitle": "Strictly Isolated Accounts",
+    "featPrivacyDesc": "Row Level Security on every table. No public leaderboards, no shared logs, ever.",
+    "featVaultTitle": "Private Progress Vault",
+    "featVaultDesc": "Encrypted private storage with Before/After slider. Photos are never auto-sent to AI.",
+    "featAiTitle": "Bilingual AI Coach",
+    "featAiDesc": "Opt-in Gemini coaching and AI food macro estimation with full data transparency."
   }
 }

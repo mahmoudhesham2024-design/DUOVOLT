@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserPlus, Zap } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { useI18n } from '@/app/providers/I18nProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { signUpWithEmail } from '@/services/authService';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { DuovoltLogo } from '@/components/ui/DuovoltLogo';
 
 export const RegisterPage: React.FC = () => {
   const { t } = useI18n();
@@ -50,9 +51,7 @@ export const RegisterPage: React.FC = () => {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
       <div className="mb-6 flex items-center justify-center gap-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-control bg-accent text-accent-contrast">
-          <Zap className="h-5 w-5" />
-        </div>
+        <DuovoltLogo size={42} />
         <span className="font-display text-2xl font-bold tracking-wide text-ink">
           {t('brand.name')}
         </span>

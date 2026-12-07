@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { ColorMode, ThemeId, ThemeMeta } from '@/types/app';
@@ -72,6 +80,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const { user } = useAuth();
   const [themeId, setThemeIdState] = useState<ThemeId>(readInitialTheme);
   const [colorMode, setColorModeState] = useState<ColorMode>(readInitialMode);
+  const hydratedUserIdRef = useRef<string | null>(null);
 
   // Apply to DOM and localStorage fast cache
   useEffect(() => {
@@ -85,42 +94,55 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [themeId, colorMode]);
 
-  // Sync per-user theme from Supabase on sign-in (AUD-014)
+  // Hydrate per-user theme once per signed-in user ID (AUD-014 & AUD-033)
   useEffect(() => {
-    if (!user || !supabase) return;
+    if (!user || !supabase) {
+      hydratedUserIdRef.current = null;
+      return;
+    }
+    if (hydratedUserIdRef.current === user.id) return;
+
     let active = true;
-    supabase
-      .from('user_themes')
-      .select('theme_id, color_mode')
-      .eq('user_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!active || !data) return;
-        if (
-          data.theme_id === 'telemetry' ||
-          data.theme_id === 'atelier' ||
-          data.theme_id === 'neutral'
-        ) {
-          setThemeIdState(data.theme_id);
-        }
-        if (data.color_mode === 'light' || data.color_mode === 'dark') {
-          setColorModeState(data.color_mode);
-        }
-      });
+    hydratedUserIdRef.current = user.id;
+
+    void (async () => {
+      const { data, error } = await supabase
+        .from('user_themes')
+        .select('theme_id, color_mode')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!active || error || !data) return;
+      if (
+        data.theme_id === 'telemetry' ||
+        data.theme_id === 'atelier' ||
+        data.theme_id === 'neutral'
+      ) {
+        setThemeIdState(data.theme_id);
+      }
+      if (data.color_mode === 'light' || data.color_mode === 'dark') {
+        setColorModeState(data.color_mode);
+      }
+    })();
+
     return () => {
       active = false;
     };
   }, [user]);
 
+  // Explicitly await Supabase upsert so PostgrestFilterBuilder executes HTTP request (AUD-033)
   const persistRemote = useCallback(
-    (nextTheme: ThemeId, nextMode: ColorMode) => {
+    async (nextTheme: ThemeId, nextMode: ColorMode) => {
       if (!user || !supabase) return;
-      void supabase
+      const { error } = await supabase
         .from('user_themes')
         .upsert(
           { user_id: user.id, theme_id: nextTheme, color_mode: nextMode },
           { onConflict: 'user_id' }
         );
+      if (error) {
+        console.error('Failed to persist user theme:', error.message);
+      }
     },
     [user]
   );
@@ -128,7 +150,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setThemeId = useCallback(
     (id: ThemeId) => {
       setThemeIdState(id);
-      persistRemote(id, colorMode);
+      void persistRemote(id, colorMode);
     },
     [colorMode, persistRemote]
   );
@@ -136,7 +158,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setColorMode = useCallback(
     (mode: ColorMode) => {
       setColorModeState(mode);
-      persistRemote(themeId, mode);
+      void persistRemote(themeId, mode);
     },
     [themeId, persistRemote]
   );
@@ -144,7 +166,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toggleColorMode = useCallback(() => {
     const next: ColorMode = colorMode === 'dark' ? 'light' : 'dark';
     setColorModeState(next);
-    persistRemote(themeId, next);
+    void persistRemote(themeId, next);
   }, [colorMode, themeId, persistRemote]);
 
   const value = useMemo<ThemeContextValue>(

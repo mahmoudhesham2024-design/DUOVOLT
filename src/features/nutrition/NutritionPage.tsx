@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calculator, Info, Plus, Save, Trash2, Utensils } from 'lucide-react';
+import { Calculator, Info, Plus, Save, Sparkles, Trash2, Utensils } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -25,6 +25,7 @@ import { getLocalDateString } from '@/lib/workoutCalculations';
 import {
   addFoodItemToLog,
   deleteFoodItem,
+  estimateFoodNutritionWithAi,
   fetchDailyFoodItems,
   fetchNutritionProfile,
   fetchWeeklyNutritionSummary,
@@ -36,6 +37,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 
 const MEAL_CATEGORIES: MealCategory[] = [
   'breakfast',
@@ -46,8 +48,14 @@ const MEAL_CATEGORIES: MealCategory[] = [
   'post_workout',
 ];
 
+function parseClamped(raw: string, fallback: number, min: number, max: number): number {
+  const n = Number(raw);
+  if (!raw.trim() || !Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 export const NutritionPage: React.FC = () => {
-  const { t, formatNumber } = useI18n();
+  const { t, language, formatNumber } = useI18n();
   const { user } = useAuth();
 
   const [logDate, setLogDate] = useState(getLocalDateString());
@@ -56,20 +64,20 @@ export const NutritionPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  // Calculator inputs
-  const [age, setAge] = useState(25);
-  const [heightCm, setHeightCm] = useState(175);
-  const [weightKg, setWeightKg] = useState(75);
+  // Calculator inputs stored as strings so mobile users can clear fields cleanly (AUD-032)
+  const [ageStr, setAgeStr] = useState('25');
+  const [heightStr, setHeightStr] = useState('175');
+  const [weightStr, setWeightStr] = useState('75');
   const [sex, setSex] = useState<BiologicalSex>('unspecified');
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>('moderately_active');
   const [goal, setGoal] = useState<FitnessGoal>('maintain');
   const [isManualOverride, setIsManualOverride] = useState(false);
 
-  // Editable targets
-  const [calTarget, setCalTarget] = useState(2400);
-  const [proteinTarget, setProteinTarget] = useState(150);
-  const [carbsTarget, setCarbsTarget] = useState(280);
-  const [fatTarget, setFatTarget] = useState(65);
+  // Editable target strings (AUD-032)
+  const [calTargetStr, setCalTargetStr] = useState('2400');
+  const [proteinTargetStr, setProteinTargetStr] = useState('150');
+  const [carbsTargetStr, setCarbsTargetStr] = useState('280');
+  const [fatTargetStr, setFatTargetStr] = useState('65');
 
   // Food entry form
   const [mealCat, setMealCat] = useState<MealCategory>('breakfast');
@@ -81,27 +89,40 @@ export const NutritionPage: React.FC = () => {
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
 
+  // AI Food Estimator state (CR-001)
+  const [estimatingAi, setEstimatingAi] = useState(false);
+  const [aiEstimateNotice, setAiEstimateNotice] = useState(false);
+
+  const parsedAge = parseClamped(ageStr, 25, 13, 120);
+  const parsedHeight = parseClamped(heightStr, 175, 100, 250);
+  const parsedWeight = parseClamped(weightStr, 75, 30, 300);
+
   const estimates = useMemo(
     () =>
       calculateNutritionEstimates({
-        age: Math.max(13, age),
-        height_cm: Math.max(100, heightCm),
-        weight_kg: Math.max(30, weightKg),
+        age: Math.round(parsedAge),
+        height_cm: parsedHeight,
+        weight_kg: parsedWeight,
         sex,
         activity_level: activityLevel,
         goal,
       }),
-    [age, heightCm, weightKg, sex, activityLevel, goal]
+    [parsedAge, parsedHeight, parsedWeight, sex, activityLevel, goal]
   );
 
   useEffect(() => {
     if (!isManualOverride) {
-      setCalTarget(estimates.target_calories);
-      setProteinTarget(estimates.protein_g);
-      setCarbsTarget(estimates.carbs_g);
-      setFatTarget(estimates.fat_g);
+      setCalTargetStr(String(estimates.target_calories));
+      setProteinTargetStr(String(estimates.protein_g));
+      setCarbsTargetStr(String(estimates.carbs_g));
+      setFatTargetStr(String(estimates.fat_g));
     }
   }, [estimates, isManualOverride]);
+
+  const calTarget = parseClamped(calTargetStr, 0, 0, 15000);
+  const proteinTarget = parseClamped(proteinTargetStr, 0, 0, 1000);
+  const carbsTarget = parseClamped(carbsTargetStr, 0, 0, 2000);
+  const fatTarget = parseClamped(fatTargetStr, 0, 0, 500);
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -113,18 +134,18 @@ export const NutritionPage: React.FC = () => {
         fetchWeeklyNutritionSummary(user.id),
       ]);
       if (prof) {
-        if (prof.age) setAge(prof.age);
-        if (prof.height_cm) setHeightCm(Number(prof.height_cm));
-        if (prof.weight_kg) setWeightKg(Number(prof.weight_kg));
+        if (prof.age) setAgeStr(String(prof.age));
+        if (prof.height_cm) setHeightStr(String(Number(prof.height_cm)));
+        if (prof.weight_kg) setWeightStr(String(Number(prof.weight_kg)));
         setSex(prof.sex);
         setActivityLevel(prof.activity_level);
         setGoal(prof.goal);
         setIsManualOverride(prof.is_manual_override);
         if (prof.is_manual_override && prof.calorie_target !== null) {
-          setCalTarget(Number(prof.calorie_target));
-          setProteinTarget(Number(prof.protein_target_g ?? 0));
-          setCarbsTarget(Number(prof.carbs_target_g ?? 0));
-          setFatTarget(Number(prof.fat_target_g ?? 0));
+          setCalTargetStr(String(Number(prof.calorie_target)));
+          setProteinTargetStr(String(Number(prof.protein_target_g ?? 0)));
+          setCarbsTargetStr(String(Number(prof.carbs_target_g ?? 0)));
+          setFatTargetStr(String(Number(prof.fat_target_g ?? 0)));
         }
       }
       setFoodItems(items);
@@ -140,6 +161,7 @@ export const NutritionPage: React.FC = () => {
 
   const consumed = useMemo(() => sumMacros(foodItems), [foodItems]);
   const remainingCalories = computeRemainingCalories(calTarget, consumed.calories);
+  const caloriePct = calTarget > 0 ? Math.min(100, Math.round((consumed.calories / calTarget) * 100)) : 0;
 
   if (!user) {
     return (
@@ -162,9 +184,14 @@ export const NutritionPage: React.FC = () => {
     setError(null);
     setSavedNotice(false);
     try {
-      const safeAge = Math.min(120, Math.max(13, Math.round(age)));
-      const safeHeight = Math.min(250, Math.max(100, heightCm));
-      const safeWeight = Math.min(300, Math.max(30, weightKg));
+      const safeAge = Math.round(parseClamped(ageStr, 25, 13, 120));
+      const safeHeight = parseClamped(heightStr, 175, 100, 250);
+      const safeWeight = parseClamped(weightStr, 75, 30, 300);
+
+      setAgeStr(String(safeAge));
+      setHeightStr(String(safeHeight));
+      setWeightStr(String(safeWeight));
+
       await saveNutritionProfile(user.id, {
         age: safeAge,
         height_cm: safeHeight,
@@ -183,6 +210,39 @@ export const NutritionPage: React.FC = () => {
       setSavedNotice(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save nutrition profile');
+    }
+  };
+
+  // CR-001: Estimate food macros via Gemini Edge Function without auto-inserting to DB
+  const handleEstimateWithAi = async () => {
+    const trimmedName = foodName.trim();
+    const qtyNum = Number(quantity);
+    if (!trimmedName || !Number.isFinite(qtyNum) || qtyNum <= 0) {
+      setError(t('nutrition.aiEstimateMissingInput'));
+      return;
+    }
+    setError(null);
+    setAiEstimateNotice(false);
+    setEstimatingAi(true);
+    try {
+      const est = await estimateFoodNutritionWithAi({
+        food_name: trimmedName,
+        quantity: qtyNum,
+        unit: unit.trim() || 'g',
+        language,
+      });
+      setCalories(String(est.calories));
+      setProtein(String(est.protein_g));
+      setCarbs(String(est.carbs_g));
+      setFat(String(est.fat_g));
+      if (!unit.trim() && est.unit) {
+        setUnit(est.unit);
+      }
+      setAiEstimateNotice(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI estimate failed');
+    } finally {
+      setEstimatingAi(false);
     }
   };
 
@@ -216,6 +276,7 @@ export const NutritionPage: React.FC = () => {
       setProtein('');
       setCarbs('');
       setFat('');
+      setAiEstimateNotice(false);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to log food');
@@ -225,22 +286,22 @@ export const NutritionPage: React.FC = () => {
   const macroBar = (label: string, current: number, target: number) => {
     const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
     return (
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="flex justify-between text-xs">
           <span className="font-medium text-ink">{label}</span>
           <span className="font-mono text-ink-muted">
             {formatNumber(current)}{t('nutrition.gramUnit')} / {formatNumber(target)}{t('nutrition.gramUnit')}
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-          <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+          <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${pct}%` }} />
         </div>
       </div>
     );
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 dv-animate-in">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
@@ -271,37 +332,27 @@ export const NutritionPage: React.FC = () => {
         </div>
       ) : null}
 
-      {/* Daily Progress Overview */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <p className="text-xs text-ink-muted">{t('nutrition.dailyTarget')}</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-ink">
-            {formatNumber(calTarget)} kcal
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs text-ink-muted">{t('nutrition.consumed')}</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-accent">
-            {formatNumber(consumed.calories)} kcal
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs text-ink-muted">{t('nutrition.remaining')}</p>
-          <p
-            className={`mt-1 font-mono text-2xl font-bold ${
-              remainingCalories < 0 ? 'text-warning' : 'text-success'
-            }`}
-          >
-            {formatNumber(remainingCalories)} kcal
-          </p>
-        </Card>
-      </div>
+      {/* Daily Progress Overview with Animated Calorie Ring */}
+      <Card className="flex flex-wrap items-center justify-between gap-6">
+        <div className="flex items-center gap-5">
+          <ProgressRing value={caloriePct} size={92} strokeWidth={8} label={`${caloriePct}%`} sublabel="kcal" />
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-ink-muted">{t('nutrition.consumed')}</p>
+            <p className="font-mono text-2xl font-bold tabular-nums text-ink">
+              {formatNumber(consumed.calories)}{' '}
+              <span className="text-sm font-normal text-ink-muted">/ {formatNumber(calTarget)} kcal</span>
+            </p>
+            <p className={`font-mono text-xs font-medium ${remainingCalories < 0 ? 'text-warning' : 'text-success'}`}>
+              {t('nutrition.remaining')}: {formatNumber(remainingCalories)} kcal
+            </p>
+          </div>
+        </div>
 
-      {/* Macro Bars */}
-      <Card className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {macroBar(t('nutrition.protein'), consumed.protein_g, proteinTarget)}
-        {macroBar(t('nutrition.carbs'), consumed.carbs_g, carbsTarget)}
-        {macroBar(t('nutrition.fat'), consumed.fat_g, fatTarget)}
+        <div className="grid min-w-[260px] flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
+          {macroBar(t('nutrition.protein'), consumed.protein_g, proteinTarget)}
+          {macroBar(t('nutrition.carbs'), consumed.carbs_g, carbsTarget)}
+          {macroBar(t('nutrition.fat'), consumed.fat_g, fatTarget)}
+        </div>
       </Card>
 
       {/* Food Logging & Calculator Grid */}
@@ -309,9 +360,28 @@ export const NutritionPage: React.FC = () => {
         {/* Food Logger */}
         <div className="space-y-4 lg:col-span-7">
           <Card className="space-y-4">
-            <h2 className="font-display text-base font-semibold text-ink">
-              {t('nutrition.logFoodTitle')}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-ink">
+                {t('nutrition.logFoodTitle')}
+              </h2>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={estimatingAi || !foodName.trim()}
+                onClick={() => void handleEstimateWithAi()}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                {estimatingAi ? t('nutrition.estimatingAi') : t('nutrition.estimateWithAi')}
+              </Button>
+            </div>
+
+            {aiEstimateNotice ? (
+              <div className="flex items-center gap-2 rounded-control border border-accent/40 bg-accent/10 p-2.5 text-xs text-accent">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>{t('nutrition.aiEstimateReviewNotice')}</span>
+              </div>
+            ) : null}
+
             <form onSubmit={handleAddFood} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <select
                 value={mealCat}
@@ -333,9 +403,8 @@ export const NutritionPage: React.FC = () => {
                 className="col-span-2 rounded-control border border-border bg-surface-elevated px-3 py-2 text-sm text-ink"
               />
               <input
-                type="number"
-                step="0.1"
-                min={0.1}
+                type="text"
+                inputMode="decimal"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 placeholder={t('nutrition.qtyPlaceholder')}
@@ -349,8 +418,8 @@ export const NutritionPage: React.FC = () => {
                 className="rounded-control border border-border bg-surface-elevated px-3 py-2 text-sm text-ink"
               />
               <input
-                type="number"
-                min={0}
+                type="text"
+                inputMode="decimal"
                 required
                 value={calories}
                 onChange={(e) => setCalories(e.target.value)}
@@ -358,30 +427,27 @@ export const NutritionPage: React.FC = () => {
                 className="rounded-control border border-border bg-surface-elevated px-3 py-2 font-mono text-sm text-ink"
               />
               <input
-                type="number"
-                min={0}
-                step="0.1"
+                type="text"
+                inputMode="decimal"
                 value={protein}
                 onChange={(e) => setProtein(e.target.value)}
-                placeholder={`${t('nutrition.protein')} (g)`}
+                placeholder={`${t('nutrition.protein')} (${t('nutrition.gramUnit')})`}
                 className="rounded-control border border-border bg-surface-elevated px-3 py-2 font-mono text-sm text-ink"
               />
               <input
-                type="number"
-                min={0}
-                step="0.1"
+                type="text"
+                inputMode="decimal"
                 value={carbs}
                 onChange={(e) => setCarbs(e.target.value)}
-                placeholder={`${t('nutrition.carbs')} (g)`}
+                placeholder={`${t('nutrition.carbs')} (${t('nutrition.gramUnit')})`}
                 className="rounded-control border border-border bg-surface-elevated px-3 py-2 font-mono text-sm text-ink"
               />
               <input
-                type="number"
-                min={0}
-                step="0.1"
+                type="text"
+                inputMode="decimal"
                 value={fat}
                 onChange={(e) => setFat(e.target.value)}
-                placeholder={`${t('nutrition.fat')} (g)`}
+                placeholder={`${t('nutrition.fat')} (${t('nutrition.gramUnit')})`}
                 className="rounded-control border border-border bg-surface-elevated px-3 py-2 font-mono text-sm text-ink"
               />
               <Button type="submit" variant="primary" size="sm" className="col-span-2">
@@ -411,9 +477,9 @@ export const NutritionPage: React.FC = () => {
                       <div className="mt-0.5 flex flex-wrap gap-2 font-mono text-[11px] text-ink-muted">
                         <Badge>{t(`nutrition.meals.${fi.meal_category}`)}</Badge>
                         <span>{fi.calories} kcal</span>
-                        <span>P:{fi.protein_g}g</span>
-                        <span>C:{fi.carbs_g}g</span>
-                        <span>F:{fi.fat_g}g</span>
+                        <span>P:{fi.protein_g}{t('nutrition.gramUnit')}</span>
+                        <span>C:{fi.carbs_g}{t('nutrition.gramUnit')}</span>
+                        <span>F:{fi.fat_g}{t('nutrition.gramUnit')}</span>
                       </div>
                     </div>
                     <Button
@@ -453,7 +519,7 @@ export const NutritionPage: React.FC = () => {
           </Card>
         </div>
 
-        {/* BMR / TDEE Calculator & Manual Targets */}
+        {/* BMR / TDEE Calculator & Manual Targets (AUD-032 string-backed mobile inputs) */}
         <Card className="space-y-4 lg:col-span-5">
           <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
             <Calculator className="h-4 w-4 text-accent" />
@@ -464,34 +530,30 @@ export const NutritionPage: React.FC = () => {
             <label className="space-y-1 text-xs text-ink-muted">
               <span>{t('nutrition.age')}</span>
               <input
-                type="number"
-                min={13}
-                max={120}
-                value={age}
-                onChange={(e) => setAge(Number(e.target.value) || 25)}
+                type="text"
+                inputMode="numeric"
+                value={ageStr}
+                onChange={(e) => setAgeStr(e.target.value.replace(/[^0-9]/g, ''))}
                 className="w-full rounded-control border border-border bg-surface-elevated px-3 py-1.5 font-mono text-sm text-ink"
               />
             </label>
             <label className="space-y-1 text-xs text-ink-muted">
               <span>{t('bodyProgress.heightCm')}</span>
               <input
-                type="number"
-                min={100}
-                max={250}
-                value={heightCm}
-                onChange={(e) => setHeightCm(Number(e.target.value) || 175)}
+                type="text"
+                inputMode="decimal"
+                value={heightStr}
+                onChange={(e) => setHeightStr(e.target.value.replace(/[^0-9.]/g, ''))}
                 className="w-full rounded-control border border-border bg-surface-elevated px-3 py-1.5 font-mono text-sm text-ink"
               />
             </label>
             <label className="space-y-1 text-xs text-ink-muted">
               <span>{t('bodyProgress.weightPlaceholder')}</span>
               <input
-                type="number"
-                step="0.5"
-                min={30}
-                max={300}
-                value={weightKg}
-                onChange={(e) => setWeightKg(Number(e.target.value) || 75)}
+                type="text"
+                inputMode="decimal"
+                value={weightStr}
+                onChange={(e) => setWeightStr(e.target.value.replace(/[^0-9.]/g, ''))}
                 className="w-full rounded-control border border-border bg-surface-elevated px-3 py-1.5 font-mono text-sm text-ink"
               />
             </label>
@@ -533,7 +595,6 @@ export const NutritionPage: React.FC = () => {
             </select>
           </div>
 
-          {/* Calculated Estimates */}
           <div className="grid grid-cols-2 gap-2 rounded-control border border-border bg-surface-elevated/60 p-3 font-mono text-xs">
             <span>BMR: {formatNumber(estimates.bmr)}</span>
             <span>TDEE: {formatNumber(estimates.tdee)}</span>
@@ -545,7 +606,6 @@ export const NutritionPage: React.FC = () => {
             </span>
           </div>
 
-          {/* Manual Override Toggle */}
           <label className="flex items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
@@ -559,37 +619,46 @@ export const NutritionPage: React.FC = () => {
           {isManualOverride ? (
             <div className="grid grid-cols-2 gap-2">
               <input
-                type="number"
-                value={calTarget}
-                onChange={(e) => setCalTarget(Math.max(0, Number(e.target.value) || 0))}
+                type="text"
+                inputMode="numeric"
+                value={calTargetStr}
+                onChange={(e) => setCalTargetStr(e.target.value.replace(/[^0-9]/g, ''))}
                 placeholder="kcal"
                 className="rounded-control border border-border bg-surface-elevated px-2 py-1.5 font-mono text-sm text-ink"
               />
               <input
-                type="number"
-                value={proteinTarget}
-                onChange={(e) => setProteinTarget(Math.max(0, Number(e.target.value) || 0))}
-                placeholder="P (g)"
+                type="text"
+                inputMode="decimal"
+                value={proteinTargetStr}
+                onChange={(e) => setProteinTargetStr(e.target.value.replace(/[^0-9.]/g, ''))}
+                placeholder={`P (${t('nutrition.gramUnit')})`}
                 className="rounded-control border border-border bg-surface-elevated px-2 py-1.5 font-mono text-sm text-ink"
               />
               <input
-                type="number"
-                value={carbsTarget}
-                onChange={(e) => setCarbsTarget(Math.max(0, Number(e.target.value) || 0))}
-                placeholder="C (g)"
+                type="text"
+                inputMode="decimal"
+                value={carbsTargetStr}
+                onChange={(e) => setCarbsTargetStr(e.target.value.replace(/[^0-9.]/g, ''))}
+                placeholder={`C (${t('nutrition.gramUnit')})`}
                 className="rounded-control border border-border bg-surface-elevated px-2 py-1.5 font-mono text-sm text-ink"
               />
               <input
-                type="number"
-                value={fatTarget}
-                onChange={(e) => setFatTarget(Math.max(0, Number(e.target.value) || 0))}
-                placeholder="F (g)"
+                type="text"
+                inputMode="decimal"
+                value={fatTargetStr}
+                onChange={(e) => setFatTargetStr(e.target.value.replace(/[^0-9.]/g, ''))}
+                placeholder={`F (${t('nutrition.gramUnit')})`}
                 className="rounded-control border border-border bg-surface-elevated px-2 py-1.5 font-mono text-sm text-ink"
               />
             </div>
           ) : null}
 
-          <Button variant="primary" size="sm" className="w-full" onClick={() => void handleSaveProfile()}>
+          <Button
+            variant="primary"
+            size="sm"
+            className="w-full"
+            onClick={() => void handleSaveProfile()}
+          >
             <Save className="h-4 w-4" />
             {t('nutrition.saveTargets')}
           </Button>

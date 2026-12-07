@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import en from '@/locales/en.json';
@@ -50,6 +58,7 @@ function readInitialLanguage(): Language {
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [language, setLanguageState] = useState<Language>(readInitialLanguage);
+  const hydratedUserIdRef = useRef<string | null>(null);
   const direction: Direction = language === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
@@ -62,32 +71,45 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [language, direction]);
 
-  // Sync per-user language from Supabase on sign-in (AUD-014)
+  // Hydrate per-user language once per signed-in user ID (AUD-014 & AUD-033)
   useEffect(() => {
-    if (!user || !supabase) return;
+    if (!user || !supabase) {
+      hydratedUserIdRef.current = null;
+      return;
+    }
+    if (hydratedUserIdRef.current === user.id) return;
+
     let active = true;
-    supabase
-      .from('user_preferences')
-      .select('language')
-      .eq('user_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!active || !data) return;
-        if (data.language === 'en' || data.language === 'ar') {
-          setLanguageState(data.language);
-        }
-      });
+    hydratedUserIdRef.current = user.id;
+
+    void (async () => {
+      const { data, error } = await supabase
+        .from('user_preferences')
+        .select('language')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!active || error || !data) return;
+      if (data.language === 'en' || data.language === 'ar') {
+        setLanguageState(data.language);
+      }
+    })();
+
     return () => {
       active = false;
     };
   }, [user]);
 
+  // Explicitly await Supabase upsert so PostgrestFilterBuilder executes HTTP request (AUD-033)
   const persistRemote = useCallback(
-    (nextLang: Language) => {
+    async (nextLang: Language) => {
       if (!user || !supabase) return;
-      void supabase
+      const { error } = await supabase
         .from('user_preferences')
         .upsert({ user_id: user.id, language: nextLang }, { onConflict: 'user_id' });
+      if (error) {
+        console.error('Failed to persist user language:', error.message);
+      }
     },
     [user]
   );
@@ -95,7 +117,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setLanguage = useCallback(
     (next: Language) => {
       setLanguageState(next);
-      persistRemote(next);
+      void persistRemote(next);
     },
     [persistRemote]
   );
@@ -103,7 +125,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const toggleLanguage = useCallback(() => {
     const next: Language = language === 'en' ? 'ar' : 'en';
     setLanguageState(next);
-    persistRemote(next);
+    void persistRemote(next);
   }, [language, persistRemote]);
 
   const value = useMemo<I18nContextValue>(() => {

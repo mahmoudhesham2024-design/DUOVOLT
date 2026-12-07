@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useI18n } from '@/app/providers/I18nProvider';
 import {
+  calculateAttendancePercentage,
   calculateRestAwareStreak,
   evaluateCautiousRecoveryIndicators,
 } from '@/lib/consistencyEngine';
@@ -21,14 +22,17 @@ import { fetchConsistencyBundle, type ConsistencyDataBundle } from '@/services/p
 import { fetchUserSplits } from '@/services/workoutService';
 import type { WorkoutSplit } from '@/types/workout';
 import { Badge } from '@/components/ui/Badge';
+import { HeroAmbientGraphic, RestDayIllustration } from '@/components/ui/BrandGraphics';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import { WelcomeLanding } from '@/features/landing/WelcomeLanding';
 import { OnboardingBanner } from '@/features/onboarding/OnboardingBanner';
 
 export const DashboardPage: React.FC = () => {
-  const { t, formatNumber } = useI18n();
-  const { user } = useAuth();
+  const { t, formatNumber, formatDate } = useI18n();
+  const { user, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const today = useMemo(() => getLocalDateString(), []);
@@ -94,6 +98,17 @@ export const DashboardPage: React.FC = () => {
     [bundle, today]
   );
 
+  const attendance30d = useMemo(
+    () =>
+      calculateAttendancePercentage(
+        (bundle?.sessions ?? []).map((s) => s.session_date),
+        bundle?.restDayOfWeeks ?? [],
+        30,
+        today
+      ),
+    [bundle, today]
+  );
+
   const recoveryFlags = useMemo(
     () =>
       evaluateCautiousRecoveryIndicators(
@@ -103,6 +118,11 @@ export const DashboardPage: React.FC = () => {
       ),
     [bundle, today]
   );
+
+  // Show premium animated Welcome / Landing screen for unauthenticated visitors (CR-003)
+  if (!authLoading && !user) {
+    return <WelcomeLanding />;
+  }
 
   const kpis = [
     {
@@ -130,39 +150,69 @@ export const DashboardPage: React.FC = () => {
     },
   ];
 
+  const displayName = profile?.display_name?.trim();
+
   return (
     <div className="space-y-6">
-      <section>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          {t('dashboard.welcomeTitle')}
-        </h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-ink-muted">
-          {t('dashboard.welcomeSubtitle')}
-        </p>
-      </section>
+      {/* Elevated Animated Welcome Hero Banner (CR-003) */}
+      <Card
+        elevated
+        className="relative overflow-hidden border-accent/30 px-6 py-6 sm:px-8 dv-animate-in"
+      >
+        <div
+          className="dv-ambient-orb pointer-events-none absolute -end-16 -top-16 h-48 w-48 rounded-full bg-accent/15 blur-3xl"
+          aria-hidden="true"
+        />
+        <HeroAmbientGraphic className="pointer-events-none absolute bottom-0 end-0 hidden w-72 opacity-50 md:block" />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <p className="font-mono text-xs uppercase tracking-wider text-accent">
+              {formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}
+            </p>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {displayName
+                ? `${t('dashboard.welcomeBackPrefix')}, ${displayName}`
+                : t('dashboard.welcomeTitle')}
+            </h1>
+            <p className="max-w-xl text-sm text-ink-muted">{t('dashboard.welcomeSubtitle')}</p>
+          </div>
+
+          <ProgressRing
+            value={attendance30d}
+            size={88}
+            strokeWidth={7}
+            label={`${formatNumber(attendance30d)}%`}
+            sublabel={t('calendar.attendance30d').split(' ')[0]}
+          />
+        </div>
+      </Card>
 
       <OnboardingBanner onProvisioned={() => void loadDashboard()} />
 
-      {/* Live KPI Cards (AUD-029) */}
+      {/* Live KPI Cards with Staggered Entrances */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map(({ label, value, icon: Icon }) => (
-          <Card key={label} className="flex items-start justify-between gap-3">
+        {kpis.map(({ label, value, icon: Icon }, idx) => (
+          <Card
+            key={label}
+            className={`duovolt-card-interactive flex items-start justify-between gap-3 dv-animate-in dv-stagger-${idx + 1}`}
+          >
             <div>
               <p className="text-xs font-medium text-ink-muted">{label}</p>
               <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">
                 {loading ? '…' : value}
               </p>
             </div>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent">
               <Icon className="h-4 w-4" />
             </div>
           </Card>
         ))}
       </section>
 
-      {/* Cautious Recovery Banner when triggered (AUD-029) */}
+      {/* Cautious Recovery Banner when triggered */}
       {recoveryFlags.length > 0 ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 border-warning/40 bg-warning/10">
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-warning/40 bg-warning/10 dv-animate-in">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
             <div>
@@ -179,32 +229,37 @@ export const DashboardPage: React.FC = () => {
         </Card>
       ) : null}
 
-      {/* Today's Scheduled Workout OR Empty Split CTA (AUD-029) */}
+      {/* Today's Scheduled Workout OR Empty Split CTA */}
       {activeSplit ? (
-        <Card className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Badge tone="accent">{activeSplit.name}</Badge>
-              {todaySplitDay ? (
-                <Badge tone={todaySplitDay.is_rest_day ? 'neutral' : 'success'}>
-                  {todaySplitDay.is_rest_day
-                    ? t('calendar.statusRest')
-                    : todaySplitDay.day_label}
-                </Badge>
-              ) : null}
+        <Card className="flex flex-wrap items-center justify-between gap-4 dv-animate-in">
+          <div className="flex items-center gap-4">
+            {todaySplitDay?.is_rest_day ? (
+              <RestDayIllustration className="hidden h-16 w-24 shrink-0 sm:block" />
+            ) : null}
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Badge tone="accent">{activeSplit.name}</Badge>
+                {todaySplitDay ? (
+                  <Badge tone={todaySplitDay.is_rest_day ? 'neutral' : 'success'}>
+                    {todaySplitDay.is_rest_day
+                      ? t('calendar.statusRest')
+                      : todaySplitDay.day_label}
+                  </Badge>
+                ) : null}
+              </div>
+              <h2 className="font-display text-lg font-semibold text-ink">
+                {todaySplitDay?.is_rest_day
+                  ? t('dashboard.todayRestTitle')
+                  : t('dashboard.todayWorkoutTitle')}
+              </h2>
+              <p className="text-sm text-ink-muted">
+                {todaySplitDay?.is_rest_day
+                  ? t('dashboard.todayRestDesc')
+                  : `${todaySplitDay?.day_exercises.length ?? 0} ${t('workouts.exercisesUnit')} · ${(
+                      todaySplitDay?.day_exercises ?? []
+                    ).reduce((s, e) => s + e.prescribed_sets, 0)} ${t('workouts.setsUnit')}`}
+              </p>
             </div>
-            <h2 className="font-display text-lg font-semibold text-ink">
-              {todaySplitDay?.is_rest_day
-                ? t('dashboard.todayRestTitle')
-                : t('dashboard.todayWorkoutTitle')}
-            </h2>
-            <p className="text-sm text-ink-muted">
-              {todaySplitDay?.is_rest_day
-                ? t('dashboard.todayRestDesc')
-                : `${todaySplitDay?.day_exercises.length ?? 0} ${t('workouts.exercisesUnit')} · ${(
-                    todaySplitDay?.day_exercises ?? []
-                  ).reduce((s, e) => s + e.prescribed_sets, 0)} ${t('workouts.setsUnit')}`}
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

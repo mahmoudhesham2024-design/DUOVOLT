@@ -22,13 +22,13 @@ import {
   User,
   Utensils,
   X,
-  Zap,
 } from 'lucide-react';
 import { useI18n } from '@/app/providers/I18nProvider';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { DuovoltLogo } from '@/components/ui/DuovoltLogo';
 
 interface NavItem {
   to: string;
@@ -59,7 +59,6 @@ export const AppShell: React.FC = () => {
   const { user, signOut } = useAuth();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  // Close mobile drawer on Escape key (AUD-011)
   useEffect(() => {
     if (!mobileDrawerOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -74,7 +73,7 @@ export const AppShell: React.FC = () => {
   const primaryMobileItems = NAV_ITEMS.filter((item) => item.mobilePrimary);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen overflow-x-hidden bg-canvas text-ink">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-contrast"
@@ -84,11 +83,9 @@ export const AppShell: React.FC = () => {
 
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-e border-border bg-surface/90 backdrop-blur lg:flex lg:flex-col">
+        <aside className="hidden w-64 shrink-0 border-e border-border bg-surface/90 backdrop-blur-xl lg:flex lg:flex-col">
           <div className="flex items-center gap-3 border-b border-border px-5 py-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-control bg-accent text-accent-contrast">
-              <Zap className="h-5 w-5" />
-            </div>
+            <DuovoltLogo size={38} className="shrink-0" />
             <div className="min-w-0">
               <p className="font-display text-base font-bold tracking-wide text-ink">
                 {t('brand.name')}
@@ -106,15 +103,25 @@ export const AppShell: React.FC = () => {
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors ${
+                  `relative flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-all ${
                     isActive
-                      ? 'bg-accent/15 font-semibold text-accent'
+                      ? 'bg-accent/15 font-semibold text-accent shadow-sm'
                       : 'text-ink-muted hover:bg-surface-elevated hover:text-ink'
                   }`
                 }
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{t(labelKey)}</span>
+                {({ isActive }) => (
+                  <>
+                    {isActive ? (
+                      <span
+                        className="absolute inset-y-1.5 start-0 w-1 rounded-full bg-accent"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{t(labelKey)}</span>
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
@@ -130,8 +137,8 @@ export const AppShell: React.FC = () => {
         {/* Main Content Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-surface/85 px-4 py-3 backdrop-blur sm:px-6">
-            <div className="flex items-center gap-2 lg:hidden">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-surface/80 px-4 py-3 backdrop-blur-xl sm:px-6">
+            <div className="flex items-center gap-2.5 lg:hidden">
               <Button
                 variant="ghost"
                 size="sm"
@@ -140,10 +147,10 @@ export const AppShell: React.FC = () => {
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <span className="flex items-center gap-1.5 font-display text-base font-bold">
-                <Zap className="h-4 w-4 text-accent" />
-                {t('brand.name')}
-              </span>
+              <Link to="/" className="flex items-center gap-2 font-display text-base font-bold">
+                <DuovoltLogo size={28} />
+                <span>{t('brand.name')}</span>
+              </Link>
             </div>
 
             <div className="hidden items-center gap-2 text-xs text-ink-muted lg:flex">
@@ -189,15 +196,15 @@ export const AppShell: React.FC = () => {
           </header>
 
           {/* Page Outlet */}
-          <main id="main-content" className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:pb-10">
+          <main id="main-content" className="flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10">
             <Outlet />
           </main>
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Refined Floating Frosted Mobile Bottom Navigation (CR-003) */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 px-1 py-2 backdrop-blur lg:hidden"
+        className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-card border border-border/80 bg-surface/90 p-1.5 shadow-lg backdrop-blur-xl lg:hidden"
         aria-label={t('brand.name')}
       >
         {primaryMobileItems.map(({ to, labelKey, icon: Icon }) => (
@@ -206,8 +213,8 @@ export const AppShell: React.FC = () => {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 rounded-control px-1 py-1 text-[11px] ${
-                isActive ? 'font-semibold text-accent' : 'text-ink-muted'
+              `flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-control px-1 py-1 text-[10px] transition-colors ${
+                isActive ? 'bg-accent/15 font-semibold text-accent' : 'text-ink-muted'
               }`
             }
           >
@@ -218,14 +225,14 @@ export const AppShell: React.FC = () => {
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 rounded-control px-1 py-1 text-[11px] text-ink-muted"
+          className="flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-control px-1 py-1 text-[10px] text-ink-muted"
         >
           <Menu className="h-4 w-4" />
           <span>{t('nav.more')}</span>
         </button>
       </nav>
 
-      {/* Mobile Slide-Over Drawer (AUD-011: role=dialog, aria-modal=true, Escape handler) */}
+      {/* Mobile Slide-Over Drawer */}
       {mobileDrawerOpen ? (
         <div
           role="dialog"
@@ -241,7 +248,7 @@ export const AppShell: React.FC = () => {
           <div className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-surface shadow-xl">
             <div className="flex items-center justify-between border-b border-border px-4 py-4">
               <span className="flex items-center gap-2 font-display text-base font-bold">
-                <Zap className="h-4 w-4 text-accent" />
+                <DuovoltLogo size={28} />
                 {t('brand.name')}
               </span>
               <Button

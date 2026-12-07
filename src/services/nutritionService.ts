@@ -265,3 +265,36 @@ export async function fetchWeeklyNutritionSummary(
     return { log_date: day.log_date, ...totals };
   });
 }
+
+export interface AiFoodEstimate {
+  food_name: string;
+  quantity: number;
+  unit: string;
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+}
+
+export async function estimateFoodNutritionWithAi(payload: {
+  food_name: string;
+  quantity: number;
+  unit: string;
+  language: 'en' | 'ar';
+}): Promise<AiFoodEstimate> {
+  const client = getClient();
+  const { data, error } = await client.functions.invoke('ai-coach', {
+    body: {
+      mode: 'estimate_food',
+      ...payload,
+    },
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+  const res = data as { estimate?: AiFoodEstimate; error?: string } | null;
+  if (!res?.estimate) {
+    throw new Error(res?.error ?? 'AI nutrition estimate failed');
+  }
+  return res.estimate;
+}

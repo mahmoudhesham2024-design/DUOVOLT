@@ -359,12 +359,6 @@ export const AiCoachPage: React.FC = () => {
                     }`}
                   >
                     <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
-                    {m.role === 'assistant' && m.context_summary?.scopes_used ? (
-                      <p className="mt-2 font-mono text-[10px] text-ink-muted">
-                        {t('aiCoach.dataUsedPrefix')}:{' '}
-                        {m.context_summary.scopes_used.join(', ') || 'none'}
-                      </p>
-                    ) : null}
 
                     {/* Explicit Proposal Preview & Confirmation Gate */}
                     {m.proposed_action_json && m.action_status === 'pending' ? (
