@@ -6,6 +6,7 @@ export interface ExerciseSessionLog {
   exercise_key: string;
   exercise_name: string;
   exercise_type: ExerciseType;
+  muscle_group?: string;
   prescribed_sets: number;
   sets: Array<{ weight_kg: number; reps: number; is_completed: boolean }>;
 }

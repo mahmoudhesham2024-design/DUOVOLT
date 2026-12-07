@@ -40,8 +40,8 @@ export async function fetchAnalyticsBundle(userId: string): Promise<AnalyticsBun
         id, session_date, total_volume, duration_seconds,
         workout_session_exercises (
           exercise_id, custom_exercise_id, exercise_name_snapshot, prescribed_sets_snapshot, is_skipped,
-          exercise:exercises (exercise_type),
-          custom_exercise:custom_exercises (exercise_type),
+          exercise:exercises (exercise_type, muscle_group),
+          custom_exercise:custom_exercises (exercise_type, muscle_group),
           exercise_sets (weight_kg, reps, is_completed)
         )
       `
@@ -73,8 +73,8 @@ export async function fetchAnalyticsBundle(userId: string): Promise<AnalyticsBun
       exercise_name_snapshot: string;
       prescribed_sets_snapshot: number;
       is_skipped: boolean;
-      exercise?: { exercise_type?: ExerciseType } | null;
-      custom_exercise?: { exercise_type?: ExerciseType } | null;
+      exercise?: { exercise_type?: ExerciseType; muscle_group?: string } | null;
+      custom_exercise?: { exercise_type?: ExerciseType; muscle_group?: string } | null;
       exercise_sets: Array<{ weight_kg: number | null; reps: number | null; is_completed: boolean }>;
     }>;
   }>) {
@@ -92,6 +92,7 @@ export async function fetchAnalyticsBundle(userId: string): Promise<AnalyticsBun
         exercise_key: ex.exercise_id ?? ex.custom_exercise_id ?? ex.exercise_name_snapshot,
         exercise_name: ex.exercise_name_snapshot,
         exercise_type: ex.exercise?.exercise_type ?? ex.custom_exercise?.exercise_type ?? 'isolation',
+        muscle_group: ex.exercise?.muscle_group ?? ex.custom_exercise?.muscle_group,
         prescribed_sets: ex.prescribed_sets_snapshot,
         sets: (ex.exercise_sets ?? []).map((st) => ({
           weight_kg: Number(st.weight_kg ?? 0),

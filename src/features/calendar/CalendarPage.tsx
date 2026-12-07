@@ -25,13 +25,13 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 const WEEKDAY_KEYS = [
-  'workouts.days.sun',
-  'workouts.days.mon',
-  'workouts.days.tue',
-  'workouts.days.wed',
-  'workouts.days.thu',
-  'workouts.days.fri',
-  'workouts.days.sat',
+  'calendar.shortDays.sun',
+  'calendar.shortDays.mon',
+  'calendar.shortDays.tue',
+  'calendar.shortDays.wed',
+  'calendar.shortDays.thu',
+  'calendar.shortDays.fri',
+  'calendar.shortDays.sat',
 ];
 
 export const CalendarPage: React.FC = () => {
@@ -210,7 +210,7 @@ export const CalendarPage: React.FC = () => {
         <div className="grid grid-cols-7 gap-2 text-center text-xs font-medium text-ink-muted">
           {WEEKDAY_KEYS.map((k) => (
             <div key={k} className="truncate py-1">
-              {t(k).slice(0, 3)}
+              {t(k)}
             </div>
           ))}
         </div>

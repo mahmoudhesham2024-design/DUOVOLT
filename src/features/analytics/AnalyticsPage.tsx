@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MuscleAnatomyMap } from '@/components/ui/MuscleAnatomyMap';
 
 type DateRangeOption = 30 | 90 | 180 | 'all';
 
@@ -79,6 +80,19 @@ export const AnalyticsPage: React.FC = () => {
   }, [bundle, dateRange, selectedExerciseKey]);
 
   const progressionData = useMemo(() => buildExerciseProgression(selectedLogs), [selectedLogs]);
+
+  const topTrainedMuscles = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const log of filterByDateRange(bundle?.exerciseLogs ?? [], dateRange)) {
+      if (log.muscle_group) {
+        counts.set(log.muscle_group, (counts.get(log.muscle_group) ?? 0) + log.sets.filter((s) => s.is_completed).length);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([m]) => m);
+  }, [bundle, dateRange]);
 
   const overloadSuggestions = useMemo(() => {
     const grouped = new Map<string, AnalyticsBundle['exerciseLogs']>();
@@ -156,6 +170,16 @@ export const AnalyticsPage: React.FC = () => {
         />
       ) : (
         <>
+          {/* Top Trained Muscles Visual Anatomy Map (CR-003 v3.0) */}
+          {topTrainedMuscles.length > 0 ? (
+            <Card className="duovolt-hud-tile flex flex-col items-center gap-3 dv-animate-in">
+              <h2 className="font-display text-base font-semibold text-ink">
+                {t('anatomy.topTrainedTitle')}
+              </h2>
+              <MuscleAnatomyMap activeMuscles={topTrainedMuscles} compact />
+            </Card>
+          ) : null}
+
           {/* Exercise Progression Chart */}
           <Card className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

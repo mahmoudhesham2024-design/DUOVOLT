@@ -474,12 +474,20 @@ export const NutritionPage: React.FC = () => {
                           ({fi.quantity} {fi.unit})
                         </span>
                       </p>
-                      <div className="mt-0.5 flex flex-wrap gap-2 font-mono text-[11px] text-ink-muted">
-                        <Badge>{t(`nutrition.meals.${fi.meal_category}`)}</Badge>
-                        <span>{fi.calories} kcal</span>
-                        <span>P:{fi.protein_g}{t('nutrition.gramUnit')}</span>
-                        <span>C:{fi.carbs_g}{t('nutrition.gramUnit')}</span>
-                        <span>F:{fi.fat_g}{t('nutrition.gramUnit')}</span>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <Badge tone="neutral">{t(`nutrition.meals.${fi.meal_category}`)}</Badge>
+                        <Badge tone="accent" className="font-mono">
+                          {formatNumber(fi.calories)} {t('nutrition.kcalUnit')}
+                        </Badge>
+                        <Badge tone="neutral" className="font-mono">
+                          {t('nutrition.protein')}: {formatNumber(fi.protein_g)} {t('nutrition.gramUnit')}
+                        </Badge>
+                        <Badge tone="neutral" className="font-mono">
+                          {t('nutrition.carbs')}: {formatNumber(fi.carbs_g)} {t('nutrition.gramUnit')}
+                        </Badge>
+                        <Badge tone="neutral" className="font-mono">
+                          {t('nutrition.fat')}: {formatNumber(fi.fat_g)} {t('nutrition.gramUnit')}
+                        </Badge>
                       </div>
                     </div>
                     <Button

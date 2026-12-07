@@ -21,7 +21,8 @@
     "openMenu": "فتح قائمة التنقل",
     "closeMenu": "إغلاق قائمة التنقل",
     "signIn": "تسجيل الدخول",
-    "signOut": "تسجيل الخروج"
+    "signOut": "تسجيل الخروج",
+    "allModules": "الأقسام"
   },
   "auth": {
     "loginTitle": "تسجيل الدخول إلى DUOVOLT",
@@ -202,7 +203,8 @@
     "todayWorkoutTitle": "تمرين اليوم المجدول",
     "todayRestTitle": "يوم راحة مجدول",
     "todayRestDesc": "احرص على التعافي اليوم — سلسلة التزامك محفوظة تلقائيًا في أيام الراحة.",
-    "welcomeBackPrefix": "أهلاً بعودتك"
+    "welcomeBackPrefix": "أهلاً بعودتك",
+    "startTodayCta": "ابدأ تمرين اليوم"
   },
   "common": {
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
@@ -328,7 +330,8 @@
     "estimateWithAi": "حساب بالذكاء الاصطناعي",
     "estimatingAi": "جاري التقدير...",
     "aiEstimateReviewNotice": "تقدير بالذكاء الاصطناعي — يرجى مراجعة القيم وتعديلها قبل الإضافة.",
-    "aiEstimateMissingInput": "أدخل اسم الطعام وكمية صحيحة أولاً قبل طلب التقدير."
+    "aiEstimateMissingInput": "أدخل اسم الطعام وكمية صحيحة أولاً قبل طلب التقدير.",
+    "kcalUnit": "سعرة"
   },
   "aiCoach": {
     "subtitle": "مدرب شخصي ثنائي اللغة يعمل عبر Gemini من خلال دوال سحابية آمنة في الخادم.",
@@ -364,7 +367,8 @@
       "body_progress": "اتجاه وزن الجسم",
       "nutrition": "أهداف التغذية",
       "goals": "الأهداف النشطة"
-    }
+    },
+    "openShort": "فتح"
   },
   "calendar": {
     "subtitle": "تابع أيام التمرين المجدولة وأيام الراحة والجلسات المكتملة وسلسلة الالتزام المراعية للراحة.",
@@ -373,7 +377,16 @@
     "statusDone": "مكتمل",
     "statusRest": "راحة",
     "statusMissed": "فائت",
-    "statusScheduled": "تمرين"
+    "statusScheduled": "تمرين",
+    "shortDays": {
+      "sun": "الأحد",
+      "mon": "الإثنين",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء",
+      "thu": "الخميس",
+      "fri": "الجمعة",
+      "sat": "السبت"
+    }
   },
   "recovery": {
     "title": "نظرة عامة على حمل التدريب والتعافي",
@@ -487,5 +500,25 @@
     "featVaultDesc": "تخزين خاص وسلايدر مقارنة قبل/بعد. لا تُرسل الصور للذكاء الاصطناعي تلقائيًا أبدًا.",
     "featAiTitle": "مدرب ذكي ثنائي اللغة",
     "featAiDesc": "توجيه تدريبي وتقدير سعرات الوجبات عبر Gemini بموافقة صريحة وشفافية كاملة."
+  },
+  "anatomy": {
+    "frontView": "الأمام",
+    "backView": "الخلف",
+    "topTrainedTitle": "أكثر العضلات تدريبًا",
+    "splitCoverageTitle": "العضلات المستهدفة في الجدول",
+    "muscles": {
+      "chest": "الصدر",
+      "back": "الظهر",
+      "shoulders": "الأكتاف",
+      "biceps": "البايسبس",
+      "triceps": "الترايسبس",
+      "forearms": "الساعد",
+      "quads": "الأمامي",
+      "hamstrings": "الخلفي",
+      "glutes": "الأرداف",
+      "adductors": "الداخلي",
+      "calves": "السمانة",
+      "core": "البطن"
+    }
   }
 }

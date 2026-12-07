@@ -34,6 +34,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { AiCoachOrb } from '@/components/ui/BrandGraphics';
 
 export const AiCoachPage: React.FC = () => {
   const { t, language } = useI18n();
@@ -333,7 +334,7 @@ export const AiCoachPage: React.FC = () => {
             <div className="flex-1 space-y-3 overflow-y-auto">
               {messages.length === 0 ? (
                 <div className="space-y-4 py-8 text-center">
-                  <Bot className="mx-auto h-10 w-10 text-accent" />
+                  <AiCoachOrb className="mx-auto h-14 w-14" />
                   <p className="text-sm text-ink-muted">{t('aiCoach.emptyChatHint')}</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {quickPrompts.map((qp) => (

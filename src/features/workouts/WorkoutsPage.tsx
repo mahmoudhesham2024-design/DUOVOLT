@@ -41,6 +41,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MuscleAnatomyMap } from '@/components/ui/MuscleAnatomyMap';
 
 const DAY_KEYS = [
   'workouts.days.sun',
@@ -113,6 +114,18 @@ export const WorkoutsPage: React.FC = () => {
     () => splits.find((s) => s.id === selectedSplitId) ?? null,
     [splits, selectedSplitId]
   );
+
+  const selectedSplitMuscles = useMemo(() => {
+    if (!selectedSplit) return [];
+    const set = new Set<string>();
+    for (const d of selectedSplit.split_days) {
+      for (const ex of d.day_exercises) {
+        const mg = ex.exercise?.muscle_group ?? ex.custom_exercise?.muscle_group;
+        if (mg) set.add(mg);
+      }
+    }
+    return [...set];
+  }, [selectedSplit]);
 
   const filteredLibrary = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -369,6 +382,16 @@ export const WorkoutsPage: React.FC = () => {
                 </div>
               )}
             </Card>
+
+            {/* Split Muscle Coverage Anatomy Map (CR-003 v3.0) */}
+            {selectedSplit && selectedSplitMuscles.length > 0 ? (
+              <Card className="duovolt-hud-tile flex flex-col items-center gap-2">
+                <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                  {t('anatomy.splitCoverageTitle')}
+                </h3>
+                <MuscleAnatomyMap activeMuscles={selectedSplitMuscles} compact />
+              </Card>
+            ) : null}
 
             {/* New Split Form */}
             <Card>

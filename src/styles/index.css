@@ -17,12 +17,12 @@
 }
 
 /* ==========================================================================
-   GPU-Accelerated Micro-Animations (Respects prefers-reduced-motion)
+   GPU-Accelerated Animations (Respects prefers-reduced-motion)
    ========================================================================== */
 @keyframes dvFadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -35,7 +35,18 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(0, -8px, 0) scale(1.03);
+    transform: translate3d(0, -8px, 0) scale(1.04);
+  }
+}
+
+@keyframes dvMusclePulse {
+  0%, 100% {
+    opacity: 0.92;
+    filter: drop-shadow(0 0 4px rgb(var(--color-accent) / 0.55));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgb(var(--color-accent) / 0.85));
   }
 }
 
@@ -55,16 +66,20 @@
 }
 
 .dv-animate-in {
-  animation: dvFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dvFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.dv-stagger-1 { animation-delay: 40ms; }
-.dv-stagger-2 { animation-delay: 90ms; }
-.dv-stagger-3 { animation-delay: 140ms; }
-.dv-stagger-4 { animation-delay: 190ms; }
+.dv-stagger-1 { animation-delay: 45ms; }
+.dv-stagger-2 { animation-delay: 95ms; }
+.dv-stagger-3 { animation-delay: 145ms; }
+.dv-stagger-4 { animation-delay: 195ms; }
 
 .dv-ambient-orb {
-  animation: dvAmbientFloat 9s ease-in-out infinite;
+  animation: dvAmbientFloat 8.5s ease-in-out infinite;
+}
+
+.dv-muscle-active {
+  animation: dvMusclePulse 2.8s ease-in-out infinite;
 }
 
 .dv-celebrate {
@@ -74,6 +89,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dv-animate-in,
   .dv-ambient-orb,
+  .dv-muscle-active,
   .dv-celebrate {
     animation: none !important;
     transition: none !important;
@@ -81,47 +97,80 @@
 }
 
 /* ==========================================================================
-   Deepened 3-Theme Surface Character & Card Depth (CR-003)
+   3 Art-Directed Theme Worlds (CR-003 v3.0)
    ========================================================================== */
 .duovolt-card {
+  position: relative;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .duovolt-card-interactive:hover {
   transform: translateY(-2px);
-  border-color: rgb(var(--color-accent) / 0.55);
+  border-color: rgb(var(--color-accent) / 0.6);
 }
 
-/* Telemetry: Dark Futuristic HUD with subtle dot-grid + luminous top edge */
+.duovolt-spotlight {
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 20%),
+    rgb(var(--color-accent) / 0.14),
+    transparent 65%
+  );
+}
+
+/* 1. TELEMETRY — Dark Obsidian HUD with luminous corner accents & technical dot-grid */
 html[data-theme='telemetry'] body {
   background-image:
-    radial-gradient(circle at 15% 0%, rgb(var(--color-accent) / 0.08), transparent 42%),
-    radial-gradient(rgb(var(--color-border) / 0.48) 1px, transparent 1px);
+    radial-gradient(circle at 12% 0%, rgb(var(--color-accent) / 0.12), transparent 44%),
+    radial-gradient(rgb(var(--color-border) / 0.52) 1px, transparent 1px);
   background-size: 100% 100%, 22px 22px;
 }
 
 html[data-theme='telemetry'] .duovolt-card {
   border-width: 1px;
   box-shadow:
-    inset 0 1px 0 0 rgb(var(--color-accent) / 0.26),
+    inset 0 1px 0 0 rgb(var(--color-accent) / 0.32),
     var(--shadow-card);
 }
 
-/* Atelier: Tactile Editorial Linen/Paper Texture + Gallery Double-Hairline Framing */
+html[data-theme='telemetry'] .duovolt-hud-tile::before,
+html[data-theme='telemetry'] .duovolt-hud-tile::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-color: rgb(var(--color-accent) / 0.65);
+}
+
+html[data-theme='telemetry'] .duovolt-hud-tile::before {
+  top: -1px;
+  inset-inline-start: -1px;
+  border-top: 2px solid;
+  border-inline-start: 2px solid;
+}
+
+html[data-theme='telemetry'] .duovolt-hud-tile::after {
+  bottom: -1px;
+  inset-inline-end: -1px;
+  border-bottom: 2px solid;
+  border-inline-end: 2px solid;
+}
+
+/* 2. ATELIER — High-Fashion Editorial Magazine (Ivory Linen & Deep Burgundy) */
 html[data-theme='atelier'] body {
   background-image:
-    radial-gradient(circle at 85% 0%, rgb(var(--color-accent) / 0.06), transparent 45%),
+    radial-gradient(circle at 88% 0%, rgb(var(--color-accent) / 0.08), transparent 45%),
     repeating-linear-gradient(
       0deg,
-      rgb(var(--color-ink) / 0.02) 0px,
-      rgb(var(--color-ink) / 0.02) 1px,
+      rgb(var(--color-ink) / 0.022) 0px,
+      rgb(var(--color-ink) / 0.022) 1px,
       transparent 1px,
       transparent 7px
     ),
     repeating-linear-gradient(
       90deg,
-      rgb(var(--color-ink) / 0.016) 0px,
-      rgb(var(--color-ink) / 0.016) 1px,
+      rgb(var(--color-ink) / 0.018) 0px,
+      rgb(var(--color-ink) / 0.018) 1px,
       transparent 1px,
       transparent 7px
     );
@@ -130,16 +179,16 @@ html[data-theme='atelier'] body {
 html[data-theme='atelier'] .duovolt-card {
   border-style: solid;
   border-width: 1px;
-  outline: 1px solid rgb(var(--color-accent) / 0.16);
+  outline: 1px solid rgb(var(--color-accent) / 0.18);
   outline-offset: -6px;
 }
 
-/* Neutral: Crisp Studio Glass Elevation */
+/* 3. NEUTRAL — Ultra-Clean Apple/Linear Studio Glass */
 html[data-theme='neutral'] body {
   background-image: radial-gradient(
-    circle at 50% -10%,
-    rgb(var(--color-accent) / 0.07),
-    transparent 50%
+    circle at 50% -12%,
+    rgb(var(--color-accent) / 0.09),
+    transparent 52%
   );
 }
 

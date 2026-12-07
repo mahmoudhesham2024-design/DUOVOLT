@@ -21,7 +21,8 @@
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
     "signIn": "Sign In",
-    "signOut": "Sign Out"
+    "signOut": "Sign Out",
+    "allModules": "Modules"
   },
   "auth": {
     "loginTitle": "Sign in to DUOVOLT",
@@ -202,7 +203,8 @@
     "todayWorkoutTitle": "Today's Scheduled Workout",
     "todayRestTitle": "Scheduled Rest Day",
     "todayRestDesc": "Honor your recovery today — your rest-aware streak stays protected.",
-    "welcomeBackPrefix": "Welcome back"
+    "welcomeBackPrefix": "Welcome back",
+    "startTodayCta": "Start Today's Session"
   },
   "common": {
     "skipToContent": "Skip to main content",
@@ -328,7 +330,8 @@
     "estimateWithAi": "Estimate with AI",
     "estimatingAi": "Estimating...",
     "aiEstimateReviewNotice": "AI Estimate — please review & edit the values before adding.",
-    "aiEstimateMissingInput": "Enter a food name and positive quantity before requesting an AI estimate."
+    "aiEstimateMissingInput": "Enter a food name and positive quantity before requesting an AI estimate.",
+    "kcalUnit": "kcal"
   },
   "aiCoach": {
     "subtitle": "Bilingual personal coaching powered by Gemini via secure server-side Edge Functions.",
@@ -364,7 +367,8 @@
       "body_progress": "Body Weight Trends",
       "nutrition": "Nutrition Targets",
       "goals": "Active Goals"
-    }
+    },
+    "openShort": "Open"
   },
   "calendar": {
     "subtitle": "Track scheduled training days, rest days, completed sessions, rest-aware streaks, and consistency.",
@@ -373,7 +377,16 @@
     "statusDone": "Done",
     "statusRest": "Rest",
     "statusMissed": "Missed",
-    "statusScheduled": "Train"
+    "statusScheduled": "Train",
+    "shortDays": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    }
   },
   "recovery": {
     "title": "Training Load & Recovery Overview",
@@ -487,5 +500,25 @@
     "featVaultDesc": "Encrypted private storage with Before/After slider. Photos are never auto-sent to AI.",
     "featAiTitle": "Bilingual AI Coach",
     "featAiDesc": "Opt-in Gemini coaching and AI food macro estimation with full data transparency."
+  },
+  "anatomy": {
+    "frontView": "Front",
+    "backView": "Back",
+    "topTrainedTitle": "Top Trained Muscle Groups",
+    "splitCoverageTitle": "Split Muscle Coverage",
+    "muscles": {
+      "chest": "Chest",
+      "back": "Back",
+      "shoulders": "Shoulders",
+      "biceps": "Biceps",
+      "triceps": "Triceps",
+      "forearms": "Forearms",
+      "quads": "Quads",
+      "hamstrings": "Hamstrings",
+      "glutes": "Glutes",
+      "adductors": "Adductors",
+      "calves": "Calves",
+      "core": "Core"
+    }
   }
 }

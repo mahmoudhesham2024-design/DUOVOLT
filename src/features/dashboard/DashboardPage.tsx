@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
+  Bot,
   CalendarDays,
   Dumbbell,
   Flame,
@@ -22,10 +23,16 @@ import { fetchConsistencyBundle, type ConsistencyDataBundle } from '@/services/p
 import { fetchUserSplits } from '@/services/workoutService';
 import type { WorkoutSplit } from '@/types/workout';
 import { Badge } from '@/components/ui/Badge';
-import { HeroAmbientGraphic, RestDayIllustration } from '@/components/ui/BrandGraphics';
+import {
+  AiCoachOrb,
+  HeroAmbientGraphic,
+  MiniSparkline,
+  RestDayIllustration,
+} from '@/components/ui/BrandGraphics';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { MuscleAnatomyMap } from '@/components/ui/MuscleAnatomyMap';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { WelcomeLanding } from '@/features/landing/WelcomeLanding';
 import { OnboardingBanner } from '@/features/onboarding/OnboardingBanner';
@@ -57,7 +64,7 @@ export const DashboardPage: React.FC = () => {
       setBundle(consistency);
       setSplits(userSplits);
     } catch {
-      // Keep graceful empty state if offline or unconfigured
+      // Graceful fallback
     } finally {
       setLoading(false);
     }
@@ -77,6 +84,16 @@ export const DashboardPage: React.FC = () => {
     [activeSplit, todayDow]
   );
 
+  const todayMuscles = useMemo(() => {
+    if (!todaySplitDay || todaySplitDay.is_rest_day) return [];
+    const set = new Set<string>();
+    for (const ex of todaySplitDay.day_exercises) {
+      const mg = ex.exercise?.muscle_group ?? ex.custom_exercise?.muscle_group;
+      if (mg) set.add(mg);
+    }
+    return [...set];
+  }, [todaySplitDay]);
+
   const weeklyVolume = useMemo(() => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 6);
@@ -87,6 +104,11 @@ export const DashboardPage: React.FC = () => {
         .reduce((sum, s) => sum + Number(s.total_volume || 0), 0)
     );
   }, [bundle, today]);
+
+  const recentVolumeSpark = useMemo(() => {
+    const recent = [...(bundle?.sessions ?? [])].slice(0, 7).reverse();
+    return recent.map((s) => Number(s.total_volume || 0));
+  }, [bundle]);
 
   const activeStreak = useMemo(
     () =>
@@ -119,96 +141,211 @@ export const DashboardPage: React.FC = () => {
     [bundle, today]
   );
 
-  // Show premium animated Welcome / Landing screen for unauthenticated visitors (CR-003)
+  const handleHeroPointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    e.currentTarget.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+    e.currentTarget.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
+  };
+
   if (!authLoading && !user) {
     return <WelcomeLanding />;
   }
 
-  const kpis = [
-    {
-      label: t('dashboard.kpiWorkouts'),
-      value: formatNumber(bundle?.sessions.length ?? 0),
-      icon: Dumbbell,
-    },
-    {
-      label: t('dashboard.kpiVolume'),
-      value: `${formatNumber(weeklyVolume)} ${t('dashboard.kgUnit')}`,
-      icon: BarChart3,
-    },
-    {
-      label: t('dashboard.kpiStreak'),
-      value: `${formatNumber(activeStreak)} ${t('dashboard.daysUnit')}`,
-      icon: Flame,
-    },
-    {
-      label: t('dashboard.kpiBodyWeight'),
-      value:
-        bundle?.latestWeightKg !== null && bundle?.latestWeightKg !== undefined
-          ? `${formatNumber(bundle.latestWeightKg)} ${t('dashboard.kgUnit')}`
-          : t('dashboard.notLogged'),
-      icon: Scale,
-    },
-  ];
-
   const displayName = profile?.display_name?.trim();
+  const todaySetsCount = (todaySplitDay?.day_exercises ?? []).reduce(
+    (s, e) => s + e.prescribed_sets,
+    0
+  );
 
   return (
     <div className="space-y-6">
-      {/* Elevated Animated Welcome Hero Banner (CR-003) */}
-      <Card
-        elevated
-        className="relative overflow-hidden border-accent/30 px-6 py-6 sm:px-8 dv-animate-in"
-      >
-        <div
-          className="dv-ambient-orb pointer-events-none absolute -end-16 -top-16 h-48 w-48 rounded-full bg-accent/15 blur-3xl"
-          aria-hidden="true"
-        />
-        <HeroAmbientGraphic className="pointer-events-none absolute bottom-0 end-0 hidden w-72 opacity-50 md:block" />
+      <OnboardingBanner onProvisioned={() => void loadDashboard()} />
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <p className="font-mono text-xs uppercase tracking-wider text-accent">
-              {formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}
-            </p>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              {displayName
-                ? `${t('dashboard.welcomeBackPrefix')}, ${displayName}`
-                : t('dashboard.welcomeTitle')}
-            </h1>
-            <p className="max-w-xl text-sm text-ink-muted">{t('dashboard.welcomeSubtitle')}</p>
+      {/* ASYMMETRIC EDITORIAL BENTO GRID (CR-003 v3.0) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* 1. Large Signature Hero Bento Tile (8 cols) with Interactive Muscle Anatomy Map */}
+        <Card
+          elevated
+          onMouseMove={handleHeroPointerMove}
+          className="duovolt-hud-tile relative overflow-hidden border-accent/35 p-6 sm:p-8 lg:col-span-8 dv-animate-in"
+        >
+          <div className="duovolt-spotlight pointer-events-none absolute inset-0" aria-hidden="true" />
+          <HeroAmbientGraphic className="pointer-events-none absolute bottom-0 end-0 hidden w-80 opacity-40 md:block" />
+
+          <div className="relative z-10 grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+            <div className="space-y-4 md:col-span-7">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="accent" className="font-mono uppercase">
+                  {formatDate(new Date(), { weekday: 'long', month: 'short', day: 'numeric' })}
+                </Badge>
+                {activeSplit ? <Badge tone="neutral">{activeSplit.name}</Badge> : null}
+              </div>
+
+              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
+                {displayName
+                  ? `${t('dashboard.welcomeBackPrefix')}, ${displayName}`
+                  : t('dashboard.welcomeTitle')}
+              </h1>
+
+              {activeSplit && todaySplitDay ? (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <Badge tone={todaySplitDay.is_rest_day ? 'neutral' : 'success'}>
+                      {todaySplitDay.is_rest_day
+                        ? t('calendar.statusRest')
+                        : todaySplitDay.day_label}
+                    </Badge>
+                    <span className="text-sm font-medium text-ink">
+                      {todaySplitDay.is_rest_day
+                        ? t('dashboard.todayRestTitle')
+                        : t('dashboard.todayWorkoutTitle')}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-ink-muted">
+                    {todaySplitDay.is_rest_day
+                      ? t('dashboard.todayRestDesc')
+                      : `${todaySplitDay.day_exercises.length} ${t('workouts.exercisesUnit')} · ${todaySetsCount} ${t('workouts.setsUnit')}`}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    {!todaySplitDay.is_rest_day ? (
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        onClick={() =>
+                          navigate(
+                            `/live-workout?splitId=${activeSplit.id}&dayId=${todaySplitDay.id}`
+                          )
+                        }
+                      >
+                        <Play className="h-4 w-4" />
+                        {t('dashboard.startTodayCta')}
+                      </Button>
+                    ) : null}
+                    <Link to="/workouts">
+                      <Button variant="secondary" size="lg">
+                        <Dumbbell className="h-4 w-4" />
+                        {t('nav.workouts')}
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-ink-muted">{t('dashboard.welcomeSubtitle')}</p>
+              )}
+            </div>
+
+            {/* Interactive SVG Muscle Anatomy Map or Rest Day Artwork */}
+            <div className="flex items-center justify-center md:col-span-5">
+              {todaySplitDay?.is_rest_day ? (
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <RestDayIllustration className="h-32 w-44" />
+                  <span className="font-mono text-xs text-ink-muted">
+                    {t('calendar.statusRest')}
+                  </span>
+                </div>
+              ) : (
+                <MuscleAnatomyMap activeMuscles={todayMuscles} compact />
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* 2. Tall Vertical Energy / Consistency Ring Tile (4 cols) */}
+        <Card className="duovolt-hud-tile flex flex-col items-center justify-between gap-5 p-6 text-center lg:col-span-4 dv-animate-in dv-stagger-1">
+          <div className="flex w-full items-center justify-between">
+            <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+              {t('dashboard.kpiStreak')}
+            </span>
+            <Flame className="h-5 w-5 text-accent" />
           </div>
 
           <ProgressRing
             value={attendance30d}
-            size={88}
-            strokeWidth={7}
-            label={`${formatNumber(attendance30d)}%`}
-            sublabel={t('calendar.attendance30d').split(' ')[0]}
+            size={136}
+            strokeWidth={10}
+            label={`${formatNumber(activeStreak)}`}
+            sublabel={t('dashboard.daysUnit')}
           />
-        </div>
-      </Card>
 
-      <OnboardingBanner onProvisioned={() => void loadDashboard()} />
+          <div className="w-full space-y-2 border-t border-border pt-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-ink-muted">{t('calendar.attendance30d')}</span>
+              <span className="font-mono font-semibold text-accent">
+                {formatNumber(attendance30d)}%
+              </span>
+            </div>
+            <Link to="/calendar" className="block">
+              <Button variant="secondary" size="sm" className="w-full">
+                <CalendarDays className="h-3.5 w-3.5" />
+                {t('nav.calendar')}
+              </Button>
+            </Link>
+          </div>
+        </Card>
 
-      {/* Live KPI Cards with Staggered Entrances */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map(({ label, value, icon: Icon }, idx) => (
-          <Card
-            key={label}
-            className={`duovolt-card-interactive flex items-start justify-between gap-3 dv-animate-in dv-stagger-${idx + 1}`}
-          >
-            <div>
-              <p className="text-xs font-medium text-ink-muted">{label}</p>
-              <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">
-                {loading ? '…' : value}
-              </p>
-            </div>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent">
-              <Icon className="h-4 w-4" />
-            </div>
-          </Card>
-        ))}
-      </section>
+        {/* 3. Tactile Bento KPI Tiles Row */}
+        <Card className="duovolt-card-interactive flex flex-col justify-between gap-3 lg:col-span-4 dv-animate-in dv-stagger-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-ink-muted">{t('dashboard.kpiVolume')}</span>
+            <BarChart3 className="h-4 w-4 text-accent" />
+          </div>
+          <p className="font-mono text-3xl font-bold tabular-nums text-ink">
+            {loading ? '…' : `${formatNumber(weeklyVolume)}`}{' '}
+            <span className="text-sm font-normal text-ink-muted">{t('dashboard.kgUnit')}</span>
+          </p>
+          <MiniSparkline values={recentVolumeSpark} />
+        </Card>
+
+        <Card className="duovolt-card-interactive flex flex-col justify-between gap-3 lg:col-span-3 dv-animate-in dv-stagger-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-ink-muted">
+              {t('dashboard.kpiWorkouts')}
+            </span>
+            <Dumbbell className="h-4 w-4 text-accent" />
+          </div>
+          <p className="font-mono text-3xl font-bold tabular-nums text-ink">
+            {loading ? '…' : formatNumber(bundle?.sessions.length ?? 0)}
+          </p>
+          <Link to="/analytics" className="text-xs font-medium text-accent hover:underline">
+            {t('nav.analytics')} →
+          </Link>
+        </Card>
+
+        <Card className="duovolt-card-interactive flex flex-col justify-between gap-3 lg:col-span-3 dv-animate-in dv-stagger-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-ink-muted">
+              {t('dashboard.kpiBodyWeight')}
+            </span>
+            <Scale className="h-4 w-4 text-accent" />
+          </div>
+          <p className="font-mono text-2xl font-bold tabular-nums text-ink">
+            {loading
+              ? '…'
+              : bundle?.latestWeightKg !== null && bundle?.latestWeightKg !== undefined
+              ? `${formatNumber(bundle.latestWeightKg)} ${t('dashboard.kgUnit')}`
+              : t('dashboard.notLogged')}
+          </p>
+          <Link to="/body-progress" className="text-xs font-medium text-accent hover:underline">
+            {t('nav.bodyProgress')} →
+          </Link>
+        </Card>
+
+        {/* Quick AI Coach Luminous Tile */}
+        <Card className="duovolt-card-interactive flex flex-col items-center justify-between gap-2 text-center lg:col-span-2 dv-animate-in dv-stagger-4">
+          <AiCoachOrb className="h-12 w-12" />
+          <p className="font-display text-xs font-semibold text-ink">{t('nav.aiCoach')}</p>
+          <Link to="/ai-coach" className="w-full">
+            <Button variant="secondary" size="sm" className="w-full">
+              <Bot className="h-3.5 w-3.5" />
+              {t('aiCoach.openShort')}
+            </Button>
+          </Link>
+        </Card>
+      </div>
 
       {/* Cautious Recovery Banner when triggered */}
       {recoveryFlags.length > 0 ? (
@@ -229,60 +366,8 @@ export const DashboardPage: React.FC = () => {
         </Card>
       ) : null}
 
-      {/* Today's Scheduled Workout OR Empty Split CTA */}
-      {activeSplit ? (
-        <Card className="flex flex-wrap items-center justify-between gap-4 dv-animate-in">
-          <div className="flex items-center gap-4">
-            {todaySplitDay?.is_rest_day ? (
-              <RestDayIllustration className="hidden h-16 w-24 shrink-0 sm:block" />
-            ) : null}
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge tone="accent">{activeSplit.name}</Badge>
-                {todaySplitDay ? (
-                  <Badge tone={todaySplitDay.is_rest_day ? 'neutral' : 'success'}>
-                    {todaySplitDay.is_rest_day
-                      ? t('calendar.statusRest')
-                      : todaySplitDay.day_label}
-                  </Badge>
-                ) : null}
-              </div>
-              <h2 className="font-display text-lg font-semibold text-ink">
-                {todaySplitDay?.is_rest_day
-                  ? t('dashboard.todayRestTitle')
-                  : t('dashboard.todayWorkoutTitle')}
-              </h2>
-              <p className="text-sm text-ink-muted">
-                {todaySplitDay?.is_rest_day
-                  ? t('dashboard.todayRestDesc')
-                  : `${todaySplitDay?.day_exercises.length ?? 0} ${t('workouts.exercisesUnit')} · ${(
-                      todaySplitDay?.day_exercises ?? []
-                    ).reduce((s, e) => s + e.prescribed_sets, 0)} ${t('workouts.setsUnit')}`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {todaySplitDay && !todaySplitDay.is_rest_day ? (
-              <Button
-                variant="primary"
-                onClick={() =>
-                  navigate(`/live-workout?splitId=${activeSplit.id}&dayId=${todaySplitDay.id}`)
-                }
-              >
-                <Play className="h-4 w-4" />
-                {t('workouts.startDay')}
-              </Button>
-            ) : null}
-            <Link to="/workouts">
-              <Button variant="secondary">
-                <Dumbbell className="h-4 w-4" />
-                {t('nav.workouts')}
-              </Button>
-            </Link>
-          </div>
-        </Card>
-      ) : (
+      {/* Empty Split CTA only when user has no active split */}
+      {!activeSplit ? (
         <EmptyState
           icon={<Dumbbell className="h-6 w-6" />}
           title={t('dashboard.emptySplitTitle')}
@@ -304,7 +389,7 @@ export const DashboardPage: React.FC = () => {
             </>
           }
         />
-      )}
+      ) : null}
     </div>
   );
 };

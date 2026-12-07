@@ -153,7 +153,8 @@ export function remapBackupForUser(
       id: mapPk(r.id),
       user_id: authenticatedUserId,
       split_day_id: mapFk(r.split_day_id),
-      exercise_id: r.exercise_id ?? null, custom_exercise_id: mapFk(r.custom_exercise_id),
+      exercise_id: r.exercise_id ?? null,
+      custom_exercise_id: mapFk(r.custom_exercise_id),
     }))
     .filter((r) => r.split_day_id !== null && (r.exercise_id != null || r.custom_exercise_id !== null));
 
@@ -171,7 +172,8 @@ export function remapBackupForUser(
       id: mapPk(r.id),
       user_id: authenticatedUserId,
       session_id: mapFk(r.session_id),
-      exercise_id: r.exercise_id ?? null, custom_exercise_id: mapFk(r.custom_exercise_id),
+      exercise_id: r.exercise_id ?? null,
+      custom_exercise_id: mapFk(r.custom_exercise_id),
     }))
     .filter((r) => r.session_id !== null);
 
