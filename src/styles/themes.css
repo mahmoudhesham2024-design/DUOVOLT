@@ -1,0 +1,159 @@
+/* ==========================================================================
+   DUOVOLT THEME ENGINE — 3 Distinct Visual Identities x Light/Dark Modes
+   1. telemetry (Analytical Futuristic — Black/Graphite + Electric Blue)
+   2. atelier   (Creative Editorial — Cream/Linen + Burgundy Applied Arts)
+   3. neutral   (Balanced Premium Default — High-Contrast Slate/Stone)
+   ========================================================================== */
+
+/* ---------- 1. TELEMETRY (Analytical Futuristic) ---------- */
+html[data-theme='telemetry'][data-mode='dark'] {
+  --color-canvas: 7 10 15;
+  --color-surface: 14 19 27;
+  --color-surface-elevated: 20 27 39;
+  --color-ink: 238 244 252;
+  --color-ink-muted: 142 158 182;
+  --color-accent: 56 189 248;
+  --color-accent-strong: 37 99 235;
+  --color-accent-contrast: 6 10 16;
+  --color-border: 34 48 68;
+  --color-success: 34 197 94;
+  --color-warning: 245 158 11;
+  --color-danger: 239 68 68;
+
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-arabic-display: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+  --font-arabic-body: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+
+  --radius-card: 6px;
+  --radius-control: 4px;
+  --shadow-card: 0 8px 28px -12px rgba(2, 6, 23, 0.85);
+}
+
+html[data-theme='telemetry'][data-mode='light'] {
+  --color-canvas: 241 245 251;
+  --color-surface: 255 255 255;
+  --color-surface-elevated: 248 250 253;
+  --color-ink: 12 18 28;
+  --color-ink-muted: 78 92 114;
+  --color-accent: 37 99 235;
+  --color-accent-strong: 29 78 216;
+  --color-accent-contrast: 255 255 255;
+  --color-border: 203 213 225;
+  --color-success: 22 163 74;
+  --color-warning: 217 119 6;
+  --color-danger: 220 38 38;
+
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-arabic-display: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+  --font-arabic-body: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+
+  --radius-card: 6px;
+  --radius-control: 4px;
+  --shadow-card: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+}
+
+/* ---------- 2. ATELIER (Creative Editorial / Applied Arts) ---------- */
+html[data-theme='atelier'][data-mode='light'] {
+  --color-canvas: 247 243 235;
+  --color-surface: 253 250 245;
+  --color-surface-elevated: 241 234 222;
+  --color-ink: 42 26 31;
+  --color-ink-muted: 112 88 94;
+  --color-accent: 124 29 54;
+  --color-accent-strong: 94 20 40;
+  --color-accent-contrast: 253 250 245;
+  --color-border: 219 205 191;
+  --color-success: 63 112 82;
+  --color-warning: 168 106 38;
+  --color-danger: 158 38 49;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-arabic-display: 'Amiri', 'Cairo', serif;
+  --font-arabic-body: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+
+  --radius-card: 16px;
+  --radius-control: 9999px;
+  --shadow-card: 0 10px 30px -16px rgba(68, 28, 38, 0.14);
+}
+
+html[data-theme='atelier'][data-mode='dark'] {
+  --color-canvas: 24 16 19;
+  --color-surface: 34 22 26;
+  --color-surface-elevated: 46 31 36;
+  --color-ink: 247 240 232;
+  --color-ink-muted: 186 164 168;
+  --color-accent: 217 107 131;
+  --color-accent-strong: 181 66 93;
+  --color-accent-contrast: 24 16 19;
+  --color-border: 74 51 58;
+  --color-success: 110 176 135;
+  --color-warning: 219 162 84;
+  --color-danger: 229 102 114;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-arabic-display: 'Amiri', 'Cairo', serif;
+  --font-arabic-body: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+
+  --radius-card: 16px;
+  --radius-control: 9999px;
+  --shadow-card: 0 14px 36px -14px rgba(10, 4, 6, 0.72);
+}
+
+/* ---------- 3. NEUTRAL (Balanced Premium Default) ---------- */
+html[data-theme='neutral'][data-mode='dark'] {
+  --color-canvas: 15 17 21;
+  --color-surface: 23 26 32;
+  --color-surface-elevated: 31 35 43;
+  --color-ink: 244 244 246;
+  --color-ink-muted: 156 163 175;
+  --color-accent: 16 185 129;
+  --color-accent-strong: 5 150 105;
+  --color-accent-contrast: 10 14 13;
+  --color-border: 46 52 64;
+  --color-success: 34 197 94;
+  --color-warning: 245 158 11;
+  --color-danger: 239 68 68;
+
+  --font-display: 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-arabic-display: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  --font-arabic-body: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-card: 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme='neutral'][data-mode='light'] {
+  --color-canvas: 248 249 250;
+  --color-surface: 255 255 255;
+  --color-surface-elevated: 241 243 245;
+  --color-ink: 23 25 28;
+  --color-ink-muted: 92 100 112;
+  --color-accent: 15 118 110;
+  --color-accent-strong: 17 94 89;
+  --color-accent-contrast: 255 255 255;
+  --color-border: 222 226 230;
+  --color-success: 22 163 74;
+  --color-warning: 217 119 6;
+  --color-danger: 220 38 38;
+
+  --font-display: 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-arabic-display: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  --font-arabic-body: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-card: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+}
